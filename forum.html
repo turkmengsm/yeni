@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Kayıt Formu</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 15px; background: #f5f7fa; color: #333; }
+    input, textarea, table td { text-transform: uppercase; }
+    .menu { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; background: #007acc; padding: 12px; border-radius: 12px; }
+    .menu a { color: white; text-decoration: none; font-weight: bold; font-size: 16px; padding: 5px 10px; }
+    form { max-width: 500px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+    label { font-weight: 600; margin-top: 15px; display: block; font-size: 14px; }
+    input, select, textarea, button { width: 100%; padding: 12px; margin: 8px 0; border: 1.5px solid #e1e5eb; border-radius: 8px; font-size: 16px; background-color: #f9fbff; }
+    input:focus, select:focus, textarea:focus { border-color: #007acc; outline: none; background-color: #fff; box-shadow: 0 0 0 3px rgba(0,122,204,0.1); }
+    .row { display: flex; gap: 15px; }
+    .col { flex: 1; }
+    .input-group { position: relative; }
+    .input-group .suffix { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-weight: bold; color: #888; pointer-events: none; }
+    button { margin-top: 20px; background: #007acc; color: white; border: none; font-size: 18px; cursor: pointer; padding: 15px; }
+    button:hover { background: #005f9e; }
+    #message { margin-top: 15px; font-weight: bold; text-align: center; }
+    .edit-mode { background: #f39c12 !important; }
+    @media (max-width: 480px) { .row { flex-direction: column; gap: 0; } }
+  </style>
+</head>
+<body>
+
+  <nav class="menu">
+    <a href="forum.html">📝 Kayıt Giriş</a>
+    <a href="rapor.html">📊 Rapor</a>
+  </nav>
+
+  <form id="myForm">
+    <input type="hidden" name="action" id="action" value="add"> <input type="hidden" name="oldImei" id="oldImei">
+
+    <label>Ad Soyad:</label>
+    <input type="text" name="name" class="focusable" placeholder="AD SOYAD GİRİNİZ" required>
+
+    <div class="row">
+      <div class="col">
+        <label>Cep Telefonu (TEL):</label>
+        <input type="tel" name="cep_no" class="focusable" placeholder="05XX XXX XX XX">
+      </div>
+      <div class="col">
+        <label>TC Kimlik No (TC):</label>
+        <input type="number" name="tc_kimlik" class="focusable" placeholder="11 HANELİ" oninput="if(this.value.length > 11) this.value = this.value.slice(0, 11);">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col">
+        <label>Marka:</label>
+        <input type="text" name="marka" list="markaListesi" class="focusable" placeholder="SEÇİN VEYA YAZIN" required>
+        <datalist id="markaListesi">
+          <option value="APPLE"><option value="SAMSUNG"><option value="XIAOMI"><option value="REDMI">
+          <option value="MI"><option value="POCO"><option value="HUAWEI"><option value="OMIX">
+          <option value="OPPO"><option value="REALME"><option value="INFINIX"><option value="TECNO">
+          <option value="GENERAL MOBILE"><option value="CASPER"><option value="REEDER">
+        </datalist>
+      </div>
+      <div class="col">
+        <label>Model:</label>
+        <input type="text" name="model" class="focusable" placeholder="MODEL" required>
+      </div>
+    </div>
+
+    <label>IMEI / Seri No:</label>
+    <input type="text" name="imei" class="focusable" required maxlength="15"
+           placeholder="15 HANELİ IMEI VEYA SN"
+           oninput="this.value = this.value.toUpperCase().slice(0,15)">
+
+    <div class="row">
+      <div class="col">
+        <label>İşlem:</label>
+        <select name="islem" id="islem" class="focusable" required>
+          <option value="ALINDI">ALINDI</option> 
+          <option value="SATILDI">SATILDI</option>
+        </select>
+      </div>
+      <div class="col">
+        <label>Fiyat:</label>
+        <div class="input-group">
+          <input type="tel" id="fiyat" name="fiyat" class="focusable" inputmode="numeric" placeholder="Örn: 5.000">
+          <span class="suffix">TL</span>
+        </div>
+      </div>
+    </div>
+
+    <label>Tarih:</label>
+    <input type="date" name="tarih" id="tarih" class="focusable" required>
+
+    <label>Not:</label>
+    <textarea name="not" rows="3" class="focusable" placeholder="Eklemek istediğiniz notlar..."></textarea>
+
+    <button type="submit" id="submitBtn">KAYDI GÖNDER</button>
+    <div id="message"></div>
+  </form>
+
+  <script>
+    const form = document.getElementById("myForm");
+    const scriptURL = "https://script.google.com/macros/s/AKfycbxV6zPH7mtqC7EVjvfvKyMqhTC7CW83vwk2GmGp9xlDpdbndyfjT6Ci_lQ4172mFY0v/exec";
+    const message = document.getElementById("message");
+    const tarihInput = document.getElementById("tarih");
+    const fiyatInput = document.getElementById("fiyat");
+    const islemSelect = document.getElementById("islem");
+    const submitBtn = document.getElementById("submitBtn");
+
+    document.addEventListener("DOMContentLoaded", () => {
+      tarihInput.value = new Date().toISOString().split("T")[0];
+      const p = new URLSearchParams(window.location.search);
+      const mode = p.get("mode");
+
+      if (mode) {
+        document.getElementsByName("marka")[0].value = p.get("marka") || "";
+        document.getElementsByName("model")[0].value = p.get("model") || "";
+        document.getElementsByName("imei")[0].value = p.get("imei") || "";
+        document.getElementsByName("cep_no")[0].value = p.get("tel") || "";
+        document.getElementsByName("tc_kimlik")[0].value = p.get("tc") || "";
+        document.getElementsByName("not")[0].value = p.get("not") || "";
+        if (p.get("para")) fiyatInput.value = new Intl.NumberFormat("tr-TR").format(Number(p.get("para")));
+
+        if (mode === "satis") {
+          islemSelect.value = "SATILDI";
+          submitBtn.innerText = "SATIŞI KAYDET";
+          document.getElementsByName("name")[0].focus();
+        } else if (mode === "edit") {
+          document.getElementById("action").value = "edit";
+          document.getElementById("oldImei").value = p.get("oldImei") || "";
+          document.getElementsByName("name")[0].value = p.get("name") || "";
+          islemSelect.value = p.get("islem") ? p.get("islem").toUpperCase() : "ALINDI";
+          submitBtn.innerText = "KAYDI GÜNCELLE";
+          submitBtn.classList.add("edit-mode");
+        }
+      }
+    });
+
+    fiyatInput.addEventListener("input", () => {
+      const digits = fiyatInput.value.replace(/\D/g, "");
+      if (!digits) { fiyatInput.value = ""; return; }
+      fiyatInput.value = new Intl.NumberFormat("tr-TR").format(Number(digits));
+    });
+
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      message.textContent = "⏳ İşleniyor...";
+
+      const formData = new FormData(form);
+      const digits = (formData.get("fiyat") || "").replace(/\D/g, "");
+      formData.set("fiyat", new Intl.NumberFormat("tr-TR").format(Number(digits || 0)) + " TL");
+      
+      for (let [key, value] of formData.entries()) {
+        if (typeof value === 'string' && key !== 'tarih') formData.set(key, value.toUpperCase());
+      }
+
+      // Eğer düzenleme modundaysak JSON gönderiyoruz, değilse normal form
+      if (formData.get("action") === "edit") {
+        const p = {
+          action: "edit",
+          oldImei: formData.get("oldImei"),
+          adSoyad: formData.get("name"),
+          marka: formData.get("marka"),
+          model: formData.get("model"),
+          imei: formData.get("imei"),
+          islem: formData.get("islem"),
+          fiyat: formData.get("fiyat"),
+          not: formData.get("not"),
+          tel: formData.get("cep_no"),
+          tc: formData.get("tc_kimlik")
+        };
+        await fetch(scriptURL, { method: "POST", mode: "no-cors", body: JSON.stringify(p) });
+        message.textContent = "✅ Kayıt güncellendi! Rapor sayfasına dönülüyor...";
+        setTimeout(() => window.location.href = "rapor.html", 1500);
+      } else {
+        fetch(scriptURL, { method: "POST", body: formData })
+          .then(() => {
+            message.textContent = "✅ Başarıyla kaydedildi!";
+            form.reset();
+            submitBtn.disabled = false;
+            tarihInput.value = new Date().toISOString().split("T")[0];
+          }).catch(() => { message.textContent = "❌ Hata!"; submitBtn.disabled = false; });
+      }
+    });
+
+    // Enter geçişleri
+    form.addEventListener("keydown", e => {
+      if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") {
+        e.preventDefault();
+        const inputs = Array.from(document.querySelectorAll(".focusable"));
+        const index = inputs.indexOf(e.target);
+        if (index > -1 && index < inputs.length - 1) inputs[index + 1].focus();
+        else if (index === inputs.length - 1) form.requestSubmit();
+      }
+    });
+  </script>
+</body>
+</html>
